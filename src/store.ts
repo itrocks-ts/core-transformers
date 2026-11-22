@@ -1,9 +1,12 @@
 import { baseType }                   from '@itrocks/class-type'
-import { ObjectOrType }               from '@itrocks/class-type'
 import { typeOf }                     from '@itrocks/class-type'
 import { StringObject }               from '@itrocks/class-type'
 import { Type }                       from '@itrocks/class-type'
 import { representativeOf }           from '@itrocks/class-view'
+import { ControlScope }               from '@itrocks/form-controls'
+import { controlField }               from '@itrocks/form-controls'
+import { FieldDependencies }          from '@itrocks/form-controls'
+import { objectControl }              from '@itrocks/form-controls'
 import { ReflectProperty }            from '@itrocks/reflect'
 import { dataSource }                 from '@itrocks/storage'
 import { Entity }                     from '@itrocks/storage'
@@ -12,19 +15,13 @@ import { setPropertyTypeTransformer } from '@itrocks/transformer'
 import { EDIT, HTML }                 from '@itrocks/transformer'
 import { INPUT, OUTPUT, SAVE, SQL }   from '@itrocks/transformer'
 
-const lfTab = '\n\t\t\t\t'
-
 export type SqlDependencies = {
 	ignoreTransformedValue: any
 }
 
-export type Dependencies = SqlDependencies & {
-	displayOf:              <T extends object>(object: ObjectOrType<T>, property: keyof T) => string,
-	fieldIdOf:              (property: keyof any) => string,
-	fieldNameOf:            (property: keyof any) => string,
-	representativeValueOf:  (object: object) => Promise<string>,
-	routeOf:                (type: Type) => string,
-	tr:                     (text: string) => string
+export type Dependencies = FieldDependencies & SqlDependencies & {
+	representativeValueOf: (object: object) => Promise<string>,
+	routeOf:               (type: Type) => string
 }
 
 const depends: Dependencies = {
@@ -64,19 +61,12 @@ export const setStoreHtmlDependencies = setStoreDependencies
 
 export const setStoreSqlDependencies: (dependencies: Partial<SqlDependencies>) => void = setStoreDependencies
 
-async function storeEdit<T extends object>(value: Entity | undefined, object: T, property: keyof T)
+async function storeEdit<T extends object>(value: Entity | undefined, object: T, property: keyof T, scope?: ControlScope)
 {
-	const fieldName  = depends.fieldNameOf(property)
-	const fieldId    = depends.fieldIdOf(property)
-	const type       = new ReflectProperty(object, property).type.type as Type
-	const textValue  = value ? await depends.representativeValueOf(value) : ''
-	const fetch      = depends.routeOf(type) + '/summary'
-	const label      = `<label for="${fieldId}">${depends.tr(depends.displayOf(object, property))}</label>`
-	const name       = `id="${fieldId}" name="${fieldName}"`
-	const inputValue = (textValue === '') ? '' : ` value="${textValue}"`
-	const input      = `<input data-fetch="${fetch}" data-type="object" ${name}${inputValue}>`
-	const inputId    = `<input id="${fieldId}-id" name="${fieldName}_id" type="hidden" value="${value?.id}">`
-	return label + lfTab + inputId + input
+	const type    = new ReflectProperty(object, property).type.type as Type
+	const caption = await storeOutput(value)
+	const fetch   = depends.routeOf(type) + '/summary'
+	return objectControl(caption, value?.id, fetch, controlField(object, property, scope, depends))
 }
 
 function storeInput<T extends object>(

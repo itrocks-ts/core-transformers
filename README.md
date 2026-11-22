@@ -252,6 +252,14 @@ Dependencies let you control labels, field names/IDs, how each entity is
 turned into text (`representativeValueOf`), and how individual property
 values are rendered inside a table (`propertyOutput`).
 
+For `@Component()` collections, the default edit renderer displays the
+component values. The framework supplies `editComponents(values, type, field)`
+to render an editable table. A replacement renderer can submit row fields
+such as `crew.1.job`, with `crew.1.id` for existing rows and `crew._present=1`
+to mark the collection as submitted. Removing every row submits only the marker.
+The input transformer reuses existing children by ID and uses the ordinary
+property input transformers for each submitted row.
+
 #### `initCollectionTransformers(dependencies?: Partial<Dependencies>): void`
 
 Convenience wrapper that currently delegates to

@@ -1,17 +1,17 @@
 import { ObjectOrType }                from '@itrocks/class-type'
+import { checkboxControl }             from '@itrocks/form-controls'
+import { ControlScope }                from '@itrocks/form-controls'
+import { controlField }                from '@itrocks/form-controls'
+import { dateControl }                 from '@itrocks/form-controls'
+import { FieldDependencies }           from '@itrocks/form-controls'
+import { numberControl }               from '@itrocks/form-controls'
+import { textControl }                 from '@itrocks/form-controls'
 import { precisionOf }                 from '@itrocks/precision'
 import { setPropertyTypeTransformers } from '@itrocks/transformer'
 import { EDIT, HTML, INPUT, OUTPUT }   from '@itrocks/transformer'
 import { READ, SAVE, SQL }             from '@itrocks/transformer'
 
-const lfTab = '\n\t\t\t\t'
-
-export type CoreDependencies = {
-	displayOf:   <T extends object>(object: ObjectOrType<T>, property: keyof T) => string,
-	fieldIdOf:   (property: keyof any) => string,
-	fieldNameOf: (property: keyof any) => string,
-	tr:          (text: string) => string
-}
+export type CoreDependencies = FieldDependencies
 
 export type Dependencies = CoreDependencies & {
 	formatDate: (date: Date)   => string,
@@ -38,16 +38,10 @@ export function initBigintHtmlTransformers()
 
 // Boolean
 
-function booleanEdit<T extends object>(value: boolean, type: ObjectOrType<T>, property: keyof T)
-{
-	const fieldId   = depends.fieldIdOf(property)
-	const fieldName = depends.fieldNameOf(property)
-	const label     = `<label for="${fieldId}">${depends.tr(depends.displayOf(type, property))}</label>`
-	const name      = `id="${fieldId}" name="${fieldName}"`
-	const hidden    = `<input name="${fieldName}" type="hidden" value="0">`
-	const checked   = value ? 'checked ' : ''
-	const checkbox  = `<input ${checked}${name} type="checkbox" value="1">`
-	return label + lfTab + hidden + lfTab + checkbox
+function booleanEdit<T extends object>(
+	value: boolean, type: ObjectOrType<T>, property: keyof T, scope?: ControlScope
+) {
+	return checkboxControl(value, controlField(type, property, scope, depends))
 }
 
 const booleanInput = (value: string) => !['', '0', 'false', 'no', depends.tr('false'), depends.tr('no')].includes(value)
@@ -72,15 +66,9 @@ export function initBooleanSqlTransformers()
 
 // Date
 
-function dateEdit<T extends object>(value: Date, type: ObjectOrType<T>, property: keyof T)
+function dateEdit<T extends object>(value: Date, type: ObjectOrType<T>, property: keyof T, scope?: ControlScope)
 {
-	const fieldId    = depends.fieldIdOf(property)
-	const fieldName  = depends.fieldNameOf(property)
-	const label      = `<label for="${fieldId}">${depends.tr(depends.displayOf(type, property))}</label>`
-	const name       = `id="${fieldId}" name="${fieldName}"`
-	const inputValue = value ? ` value="${depends.formatDate(value)}"` : ''
-	const input      = `<input data-type="date" ${name}${inputValue}>`
-	return label + lfTab + input
+	return dateControl(dateOutput(value), controlField(type, property, scope, depends))
 }
 
 const dateInput  = (value: string) => depends.parseDate(value)
@@ -97,16 +85,10 @@ export function initDateHtmlTransformers()
 
 // Number
 
-function numberEdit<T extends object>(value: number | undefined, type: ObjectOrType<T>, property: keyof T)
-{
-	const output     = numberOutput(value, type, property)
-	const fieldId    = depends.fieldIdOf(property)
-	const fieldName  = depends.fieldNameOf(property)
-	const label      = `<label for="${fieldId}">${depends.tr(depends.displayOf(type, property))}</label>`
-	const name       = `id="${fieldId}" name="${fieldName}"`
-	const inputValue = (output !== undefined) ? ` value="${output}"` : ''
-	const input      = `<input data-type="number" ${name}${inputValue}>`
-	return label + lfTab + input
+function numberEdit<T extends object>(
+	value: number | undefined, type: ObjectOrType<T>, property: keyof T, scope?: ControlScope
+) {
+	return numberControl(numberOutput(value, type, property), controlField(type, property, scope, depends))
 }
 
 function numberInput(value: string)
@@ -150,15 +132,9 @@ export function initNumberHtmlTransformers()
 
 // default
 
-function defaultEdit<T extends object>(value: any, type: ObjectOrType<T>, property: keyof T)
+function defaultEdit<T extends object>(value: unknown, type: ObjectOrType<T>, property: keyof T, scope?: ControlScope)
 {
-	const fieldId    = depends.fieldIdOf(property)
-	const fieldName  = depends.fieldNameOf(property)
-	const label      = `<label for="${fieldId}">${depends.tr(depends.displayOf(type, property))}</label>`
-	const name       = `id="${fieldId}" name="${fieldName}"`
-	const inputValue = value ? ` value="${value}"` : ''
-	const input      = `<input ${name}${inputValue}>`
-	return label + lfTab + input
+	return textControl(value, controlField(type, property, scope, depends))
 }
 
 export function initDefaultHtmlEditTransformers()

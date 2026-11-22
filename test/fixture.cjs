@@ -1,4 +1,26 @@
 const { File } = require('@itrocks/class-file')
+const { Component, Composite } = require('@itrocks/composition')
+
+class Collection {
+	rows = []
+}
+
 class Entry {}
+
+class Row {
+	active = false
+	link
+	order = 0
+	owner
+}
+
+class RowLink {}
+
+Component()(Collection.prototype, 'rows')
+Composite()(Row.prototype, 'owner')
+File(__filename)(Collection)
 File(__filename)(Entry)
-module.exports = { Entry }
+File(__filename)(Row)
+File(__filename)(RowLink)
+
+module.exports = { Collection, Entry, Row, RowLink }

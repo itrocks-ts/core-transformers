@@ -1,21 +1,31 @@
-import { componentOf }                from '@itrocks/composition'
-import { compositeOf }                from '@itrocks/composition'
-import { dataSource }                 from '@itrocks/storage'
-import { MayEntity }                  from '@itrocks/storage'
 import { baseType }                   from '@itrocks/class-type'
+import { isAnyType }                  from '@itrocks/class-type'
 import { ObjectOrType }               from '@itrocks/class-type'
 import { Type }                       from '@itrocks/class-type'
 import { typeOf }                     from '@itrocks/class-type'
+import { componentOf }                from '@itrocks/composition'
+import { compositeOf }                from '@itrocks/composition'
+import { dataToObject }               from '@itrocks/data-to-object'
+import { controlField }               from '@itrocks/form-controls'
+import { ControlScope }               from '@itrocks/form-controls'
+import { linkedObjectsControl }       from '@itrocks/form-controls'
 import { CollectionType }             from '@itrocks/property-type'
-import { toField }                    from '@itrocks/rename'
 import { ReflectClass }               from '@itrocks/reflect'
 import { ReflectProperty }            from '@itrocks/reflect'
+import { toField }                    from '@itrocks/rename'
+import { toProperty }                 from '@itrocks/rename'
+import { RecursiveValueObject }       from '@itrocks/request-response'
+import { dataSource }                 from '@itrocks/storage'
+import { MayEntity }                  from '@itrocks/storage'
 import { EDIT, HTML, INPUT, OUTPUT }  from '@itrocks/transformer'
 import { setPropertyTypeTransformer } from '@itrocks/transformer'
 import { HtmlContainer }              from './container'
 
 export type Dependencies = {
 	displayOf:              <T extends object>(object: ObjectOrType<T>, property: keyof T) => string,
+	editComponents?:       <T extends object>(
+		values: readonly MayEntity<T>[], type: Type<T>, field: { caption?: string, id: string, name: string }
+	) => Promise<string>,
 	fieldNameOf:            (property: keyof any) => string,
 	fieldIdOf:              (property: keyof any) => string,
 	ignoreTransformedValue: any,
@@ -40,69 +50,41 @@ const areMayEntity = (entries: (MayEntity | string)[]): entries is [string, MayE
 	(typeof entries[0])[0] === 'o'
 
 async function collectionEdit<T extends object, PT extends object>(
-	values: MayEntity<PT>[], object: T, property: keyof T
-) {
-	const fieldId      = depends.fieldIdOf(property)
-	const fieldName    = depends.fieldNameOf(property)
-	const propertyType = new ReflectProperty(object, property).collectionType
-	const fetch        = depends.routeOf(propertyType.elementType.type as Type) + '/summary'
-	const label        = `<label for="${fieldId}">${depends.tr(depends.displayOf(object, property))}</label>`
-	const inputs       = []
+	values: MayEntity<PT>[] = [], object: T, property: keyof T, scope?: ControlScope
+)
+{
+	const { id: fieldId, label, name: fieldName } = controlField(object, property, scope, depends)
+	const type = new ReflectProperty(object, property).collectionType.elementType.type as Type<PT>
 	if (componentOf(object, property)) {
-		const propertyType  = new ReflectProperty(object, property).collectionType
-		const type          = propertyType.elementType.type as Type<PT>
-		const propertyClass = new ReflectClass(type)
-		const properties    = propertyClass.propertyNames.filter(property => !compositeOf(type, property))
-		const html = []
-		html.push('<table>')
-		if (values.length) {
-			html.push(
-				'<tr>'
-				+ properties.map(property =>
-					'<th>'
-					+ depends.tr(depends.displayOf(type, property))
-					+ '</th>'
-				).join('')
-				+ '</tr>')
+		if (depends.editComponents) {
+			return depends.editComponents(values, type, {
+				caption: label ? depends.tr(depends.displayOf(object, property)) : undefined,
+				id:      fieldId,
+				name:    fieldName
+			})
 		}
-		else {
-			html.push('<caption>' + depends.tr('Empty') + '</caption>')
-		}
-		html.push(...await Promise.all(values.map(
-			async value =>
-				'<tr>'
-				+ (await Promise.all(properties.map(async property =>
-					'<td>'
-					+ (await depends.propertyOutput(value, property))
-					+ '</td>'
-				))).join('')
-				+ '</tr>'
-		)))
-		html.push('</table>')
-		return label + html.join('\n')
+		return label + (values.length
+			? await collectionOutput(values, object, property, new HtmlContainer(true))
+			: '<table><caption>' + depends.tr('Empty') + '</caption></table>')
 	}
-	for (const object of values) {
-		const attrValue = `value="${await depends.representativeValueOf(object)}"`
-		const objectId  = dataSource().isObjectConnected(object) ? '' + object.id : ''
-		inputs.push(
-			'<li>'
-			+ `<input id="${fieldId}-id.${objectId}" name="${fieldName}_id.${objectId}" type="hidden" value="${objectId}">`
-			+ `<input name="${fieldName}.${objectId}" ${attrValue}>`
-			+ '</li>'
-		)
-	}
-	return label + `<ul data-multiple-contained-auto-width data-fetch="${fetch}" data-type="objects">`
-		+ inputs.join('')
-		+ '<li>'
-		+ `<input id="${fieldId}-id" name="${fieldName}_id" type="hidden">`
-		+ `<input name="${fieldName}" placeholder="+">`
-		+ '</li>'
-		+ '</ul>'
+	const entries = await Promise.all(values.map(async value => ({
+		caption: await depends.representativeValueOf(value),
+		id:      dataSource().isObjectConnected(value) ? String(value.id) : ''
+	})))
+	return linkedObjectsControl(entries, { id: fieldId, label, name: fieldName }, depends.routeOf(type) + '/summary')
 }
 
 function collectionInput<T extends object>(
 	values: Record<string, MayEntity | string>, object: T, property: keyof T, data: Record<string, any>
 ) {
+	if (componentOf(object, property)) {
+		if (values && Object.hasOwn(values, '_present')) {
+			return componentCollectionInput(values, object, property)
+		}
+		return (Array.isArray(values) || (values && areMayEntity(Object.values(values))))
+			? Object.values(values)
+			: depends.ignoreTransformedValue
+	}
 	const entries = Object.values(values)
 	if (areMayEntity(entries)) {
 		return Object.values(values)
@@ -113,6 +95,42 @@ function collectionInput<T extends object>(
 		[property.toString() + 'Ids']: Object.keys(values).map(key => +data_property_id[key]).filter(value => value)
 	})
 	return depends.ignoreTransformedValue
+}
+
+async function componentCollectionInput<T extends object, C extends object>(
+	values: Record<string, unknown>, object: T, property: keyof T
+): Promise<C[]> {
+	if (values._present !== '1') throw new Error('Invalid component collection')
+
+	const type = new ReflectProperty(object, property).collectionType.elementType.lead as Type<C>
+	if (!isAnyType(type)) throw new Error('Missing component type for ' + property.toString())
+
+	const current = new Map<string, C>()
+	for (const component of ((await object[property]) ?? []) as MayEntity<C>[]) {
+		if ('id' in component && component.id) current.set(String(component.id), component)
+	}
+
+	const rows: { component: C, data: RecursiveValueObject }[] = []
+	for (const [index, row] of Object.entries(values)) {
+		if (index === '_present') continue
+		if (!/^[1-9]\d*$/.test(index) || !row || (typeof row !== 'object') || Array.isArray(row)) {
+			throw new Error('Invalid component row')
+		}
+		const { id = '', ...fields } = row as RecursiveValueObject
+		if (typeof id !== 'string') throw new Error('Invalid component id')
+		const existing = current.get(id)
+		if (id && !existing) throw new Error('Invalid component id')
+		current.delete(id)
+
+		for (const field of Object.keys(fields)) {
+			const name = toProperty(field.endsWith('_id') ? field.slice(0, -3) : field) as keyof C
+			if (compositeOf(type, name)) delete fields[field]
+		}
+		rows.push({ component: existing ?? new type, data: fields })
+	}
+
+	for (const { component, data } of rows) await dataToObject(component, data)
+	return rows.map(({ component }) => component)
 }
 
 async function collectionOutput<T extends object, PT extends object>(
