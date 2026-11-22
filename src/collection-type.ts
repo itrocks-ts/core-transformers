@@ -29,6 +29,9 @@ export type Dependencies = {
 	fieldNameOf:            (property: keyof any) => string,
 	fieldIdOf:              (property: keyof any) => string,
 	ignoreTransformedValue: any,
+	outputComponents?:     <T extends object>(
+		values: readonly MayEntity<T>[], type: Type<T>, propertyOutput: (object: T, property: keyof T) => Promise<string>
+	) => Promise<string>,
 	propertyOutput:         <T extends object>(object: T, property: keyof T) => Promise<string>,
 	representativeValueOf:  (object: object) => Promise<string>,
 	routeOf:                (type: Type) => string,
@@ -143,6 +146,10 @@ async function collectionOutput<T extends object, PT extends object>(
 	if (componentOf(object, property)) {
 		const propertyType  = new ReflectProperty(object, property).collectionType
 		const type          = propertyType.elementType.type as Type<PT>
+		if (depends.outputComponents) {
+			return depends.outputComponents(values, type, depends.propertyOutput)
+		}
+
 		const propertyClass = new ReflectClass(type)
 		const properties    = propertyClass.propertyNames.filter(property => !compositeOf(type, property))
 		const html = []
