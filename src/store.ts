@@ -64,8 +64,9 @@ export const setStoreSqlDependencies: (dependencies: Partial<SqlDependencies>) =
 async function storeEdit<T extends object>(value: Entity | undefined, object: T, property: keyof T, scope?: ControlScope)
 {
 	const type    = new ReflectProperty(object, property).type.type as Type
+	const owner   = typeOf(object)
 	const caption = await storeOutput(value)
-	const fetch   = depends.routeOf(type) + '/summary'
+	const fetch   = depends.routeOf(baseType(type) === baseType(owner) ? owner : type) + '/summary'
 	return objectControl(caption, value?.id, fetch, controlField(object, property, scope, depends))
 }
 
@@ -79,6 +80,9 @@ function storeInput<T extends object>(
 		return depends.ignoreTransformedValue
 	}
 	delete object[property]
+	if (fieldId in data) {
+		delete object[propertyId]
+	}
 	if (id) {
 		Object.assign(object, { [propertyId]: id })
 	}
@@ -93,6 +97,9 @@ function storeInput<T extends object>(
 			newObject[representative] = value
 		}
 		Object.assign(object, { [property]: newObject })
+	}
+	else if (fieldId in data) {
+		Object.assign(object, { [property]: undefined })
 	}
 	return depends.ignoreTransformedValue
 }
