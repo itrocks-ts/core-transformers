@@ -14,6 +14,7 @@ export function initContainerTransformers()
 		if (!(askFor.container && askFor.mandatoryContainer)) {
 			return value
 		}
+		if (value == null) return '<div></div>'
 		if ((typeof(value) === 'object') && value.toString) {
 			const valueString = value.toString()
 			for (const propertyName in value) {
