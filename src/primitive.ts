@@ -7,6 +7,7 @@ import { FieldDependencies }           from '@itrocks/form-controls'
 import { numberControl }               from '@itrocks/form-controls'
 import { textControl }                 from '@itrocks/form-controls'
 import { precisionOf }                 from '@itrocks/precision'
+import { Binary }                      from '@itrocks/property-type'
 import { setPropertyTypeTransformers } from '@itrocks/transformer'
 import { EDIT, HTML, INPUT, OUTPUT }   from '@itrocks/transformer'
 import { READ, SAVE, SQL }             from '@itrocks/transformer'
@@ -33,6 +34,26 @@ export function initBigintHtmlTransformers()
 {
 	setPropertyTypeTransformers(BigInt, [
 		{ format: HTML, direction: INPUT, transformer: (value: string) => BigInt(value) }
+	])
+}
+
+// Binary
+
+function binarySave(value: unknown)
+{
+	if (value == null) return value
+	if ((typeof value !== 'string') || /[^\x00-\xff]/.test(value)) {
+		throw new TypeError('Binary values must represent bytes in Latin-1')
+	}
+
+	return Buffer.from(value, 'latin1')
+}
+
+function initBinarySqlTransformers()
+{
+	setPropertyTypeTransformers(Binary, [
+		{ format: SQL, direction: READ, transformer: value => Buffer.isBuffer(value) ? value.toString('latin1') : value },
+		{ format: SQL, direction: SAVE, transformer: binarySave }
 	])
 }
 
@@ -149,6 +170,7 @@ export function initPrimitiveTransformers(dependencies: Partial<Dependencies> = 
 	setPrimitiveDependencies(dependencies)
 
 	initBigintHtmlTransformers()
+	initBinarySqlTransformers()
 	initBooleanSqlTransformers()
 	initBooleanHtmlTransformers()
 	initDateHtmlTransformers()

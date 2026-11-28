@@ -1,3 +1,10 @@
+import type { Binary } from '@itrocks/property-type'
+
+export declare class BinaryEntry
+{
+	bytes?: Binary
+}
+
 export declare class Entry {
 	name: string
 }
