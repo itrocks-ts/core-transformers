@@ -50,13 +50,11 @@ const depends: Dependencies = {
 	tr:                     text => text
 }
 
-const areMayEntity = (entries: unknown[]): boolean =>
-	(typeof entries[0] === 'object') && (entries[0] !== null)
+const areMayEntity = (entries: unknown[]): boolean => (typeof entries[0] === 'object') && (entries[0] !== null)
 
 async function collectionEdit<T extends object, PT extends object>(
 	values: MayEntity<PT>[] = [], object: T, property: keyof T, scope?: ControlScope
-)
-{
+) {
 	const { id: fieldId, label, name: fieldName } = controlField(object, property, scope, depends)
 	const type = new ReflectProperty(object, property).collectionType.elementType.type as Type<PT>
 	if (componentOf(object, property)) {
