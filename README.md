@@ -259,7 +259,8 @@ A replacement edit renderer can submit row fields
 such as `crew.1.job`, with `crew.1.id` for existing rows and `crew._present=1`
 to mark the collection as submitted. Removing every row submits only the marker.
 The input transformer reuses existing children by ID and uses the ordinary
-property input transformers for each submitted row.
+property input transformers for each submitted row, including rows submitted as plain objects in JSON.
+Server-side callers can also supply component instances directly.
 
 #### `initCollectionTransformers(dependencies?: Partial<Dependencies>): void`
 

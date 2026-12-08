@@ -65,7 +65,9 @@ function booleanEdit<T extends object>(
 	return checkboxControl(value, controlField(type, property, scope, depends))
 }
 
-const booleanInput = (value: string) => !['', '0', 'false', 'no', depends.tr('false'), depends.tr('no')].includes(value)
+const booleanInput = (value: boolean | string) => (typeof value === 'boolean')
+	? value
+	: !['', '0', 'false', 'no', depends.tr('false'), depends.tr('no')].includes(value)
 
 export function initBooleanHtmlTransformers()
 {
@@ -112,9 +114,13 @@ function numberEdit<T extends object>(
 	return numberControl(numberOutput(value, type, property), controlField(type, property, scope, depends))
 }
 
-function numberInput(value: string)
+function numberInput(value: number | string | null)
 {
-	const number = (value === '') ? undefined : +(value.replace(/\s/g, '').replace(',', '.'))
+	if (typeof value === 'number') return value
+	if (value === null)            return undefined
+	const number = (value === '')
+		? undefined
+		: +(value.replace(/\s/g, '').replace(',', '.'))
 	if (!Number.isNaN(number)) return number
 	const endChar = value[value.length - 1].toUpperCase()
 	if (endChar === 'K') return (+value.slice(0, -1)) * 1e3

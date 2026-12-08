@@ -14,6 +14,7 @@ class Entry {}
 
 class Row {
 	active = false
+	code = 'assigned'
 	link
 	order = 0
 	owner

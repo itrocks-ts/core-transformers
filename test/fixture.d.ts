@@ -15,6 +15,7 @@ export declare class RowLink {
 
 export declare class Row {
 	active: boolean
+	code: string
 	link: RowLink
 	order: number
 	owner: object

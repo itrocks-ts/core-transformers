@@ -16,6 +16,7 @@ import { toField }                    from '@itrocks/rename'
 import { toProperty }                 from '@itrocks/rename'
 import { RecursiveValueObject }       from '@itrocks/request-response'
 import { dataSource }                 from '@itrocks/storage'
+import { isIdentifier }               from '@itrocks/storage'
 import { MayEntity }                  from '@itrocks/storage'
 import { EDIT, HTML, INPUT, OUTPUT }  from '@itrocks/transformer'
 import { setPropertyTypeTransformer } from '@itrocks/transformer'
@@ -49,8 +50,8 @@ const depends: Dependencies = {
 	tr:                     text => text
 }
 
-const areMayEntity = (entries: (MayEntity | string)[]): entries is [string, MayEntity][] =>
-	(typeof entries[0])[0] === 'o'
+const areMayEntity = (entries: unknown[]): boolean =>
+	(typeof entries[0] === 'object') && (entries[0] !== null)
 
 async function collectionEdit<T extends object, PT extends object>(
 	values: MayEntity<PT>[] = [], object: T, property: keyof T, scope?: ControlScope
@@ -81,11 +82,8 @@ function collectionInput<T extends object>(
 	values: Record<string, MayEntity | string>, object: T, property: keyof T, data: Record<string, any>
 ) {
 	if (componentOf(object, property)) {
-		if (values && Object.hasOwn(values, '_present')) {
-			return componentCollectionInput(values, object, property)
-		}
-		return (Array.isArray(values) || (values && areMayEntity(Object.values(values))))
-			? Object.values(values)
+		return values
+			? componentCollectionInput(values, object, property)
 			: depends.ignoreTransformedValue
 	}
 	const entries = Object.values(values)
@@ -103,7 +101,13 @@ function collectionInput<T extends object>(
 async function componentCollectionInput<T extends object, C extends object>(
 	values: Record<string, unknown>, object: T, property: keyof T
 ): Promise<C[]> {
-	if (values._present !== '1') throw new Error('Invalid component collection')
+	const form = Object.hasOwn(values, '_present')
+	if (form && (values._present !== '1')) {
+		throw new Error('Invalid component collection')
+	}
+	if (!form && !Array.isArray(values) && !areMayEntity(Object.values(values))) {
+		return depends.ignoreTransformedValue
+	}
 
 	const type = new ReflectProperty(object, property).collectionType.elementType.lead as Type<C>
 	if (!isAnyType(type)) throw new Error('Missing component type for ' + property.toString())
@@ -113,17 +117,35 @@ async function componentCollectionInput<T extends object, C extends object>(
 		if ('id' in component && component.id) current.set(String(component.id), component)
 	}
 
-	const rows: { component: C, data: RecursiveValueObject }[] = []
+	const rows: { component: C, data?: RecursiveValueObject }[] = []
 	for (const [index, row] of Object.entries(values)) {
 		if (index === '_present') continue
-		if (!/^[1-9]\d*$/.test(index) || !row || (typeof row !== 'object') || Array.isArray(row)) {
+		if (!form && (row instanceof type)) {
+			if ('id' in row) {
+				current.delete(String(row.id))
+			}
+			rows.push({ component: row })
+			continue
+		}
+		if (!form && isIdentifier(row)) {
+			const component = current.get(String(row))
+			if (!component) {
+				throw new Error('Invalid component id')
+			}
+			current.delete(String(row))
+			rows.push({ component })
+			continue
+		}
+		if ((form && !/^[1-9]\d*$/.test(index)) || !row || (typeof row !== 'object') || Array.isArray(row)) {
 			throw new Error('Invalid component row')
 		}
 		const { id = '', ...fields } = row as RecursiveValueObject
-		if (typeof id !== 'string') throw new Error('Invalid component id')
-		const existing = current.get(id)
+		if ((typeof id !== 'string') && (form || !Number.isSafeInteger(id))) {
+			throw new Error('Invalid component id')
+		}
+		const existing = current.get(String(id))
 		if (id && !existing) throw new Error('Invalid component id')
-		current.delete(id)
+		current.delete(String(id))
 
 		for (const field of Object.keys(fields)) {
 			const name = toProperty(field.endsWith('_id') ? field.slice(0, -3) : field) as keyof C
@@ -132,7 +154,11 @@ async function componentCollectionInput<T extends object, C extends object>(
 		rows.push({ component: existing ?? new type, data: fields })
 	}
 
-	for (const { component, data } of rows) await dataToObject(component, data)
+	for (const { component, data } of rows) {
+		if (data) {
+			await dataToObject(component, data)
+		}
+	}
 	return rows.map(({ component }) => component)
 }
 
