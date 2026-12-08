@@ -21,7 +21,6 @@ test('component rows reuse owned objects and hydrate typed fields', async () => 
 
 	await dataToObject(collection, {
 		rows: {
-			_present: '1',
 			1: { id: '7', active: ['0', '1'], link_id: '4', order: '2', owner_id: '99' },
 			3: { active: '0', link_id: '10', order: '12', owner_id: '100' }
 		}
@@ -45,20 +44,22 @@ test('component rows reject unowned and duplicate identities before applying cha
 
 	for (const id of ['7', '8']) {
 		await assert.rejects(dataToObject(collection, {
-			rows: { _present: '1', 1: { id: '7', order: '50' }, 2: { id } }
+			rows: [{ id: '7', order: '50' }, { id }]
 		}), /Invalid component id/)
 		assert.deepEqual(collection.rows, [current])
 		assert.equal(current.order, 0)
 	}
 })
 
-test('an explicit empty component form clears rows and ordinary JSON arrays still work', async () => {
+test('an empty component array clears rows and an omitted collection keeps them', async () => {
 	const collection = new Collection()
 	const row        = new Row()
 
 	await dataToObject(collection, { rows: [row] })
 	assert.equal(collection.rows[0], row)
-	await dataToObject(collection, { rows: { _present: '1' } })
+	await dataToObject(collection, {})
+	assert.equal(collection.rows[0], row)
+	await dataToObject(collection, { rows: [] })
 	assert.deepEqual(collection.rows, [])
 })
 
@@ -67,7 +68,7 @@ test('submitted form and JSON component rows retain assigned values and apply wr
 	const current    = Object.assign(new Row(), { id: 7, code: 'assigned by the server' })
 	collection.rows  = [current]
 
-	await dataToObject(collection, { rows: { _present: '1', 1: { id: '7', code: 'form', order: '2' } } })
+	await dataToObject(collection, { rows: [{ id: '7', code: 'form', order: '2' }] })
 	assert.equal(collection.rows[0], current)
 	assert.deepEqual([current.code, current.order], ['assigned by the server', 2])
 
@@ -151,8 +152,8 @@ test('read-only component collections ignore clearing, replacing and editing row
 	const collection = Object.assign(new LockedCollection(), { rows: [row] })
 	const current    = collection.rows
 	await dataToObject(collection, { rows: [] })
-	await dataToObject(collection, { rows_id: { 7: 8 }, rows: { _present: '1' } })
-	await dataToObject(collection, { rows: { _present: '1', 1: { id: '7', order: '5' } } })
+	await dataToObject(collection, { rows_id: { 7: 8 }, rows: [] })
+	await dataToObject(collection, { rows: [{ id: '7', order: '5' }] })
 
 	assert.equal(collection.rows, current)
 	assert.equal(row.order, 0)

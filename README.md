@@ -255,12 +255,10 @@ values are rendered inside a table (`propertyOutput`).
 For `@Component()` collections, the default edit renderer displays the
 component values. The framework supplies `editComponents(values, type, field)`
 to render an editable table and `outputComponents(values, type, propertyOutput)` to render its read-only view.
-A replacement edit renderer can submit row fields
-such as `crew.1.job`, with `crew.1.id` for existing rows and `crew._present=1`
-to mark the collection as submitted. Removing every row submits only the marker.
-The input transformer reuses existing children by ID and uses the ordinary
-property input transformers for each submitted row, including rows submitted as plain objects in JSON.
-Server-side callers can also supply component instances directly.
+The input transformer consumes an array or an indexed object of component rows. It reuses existing children by ID
+and applies the ordinary property input transformers to each submitted row. An empty array clears the collection.
+Server-side callers can supply component instances directly. Register a custom `INPUT` transformer with
+`setPropertyTransformer` for a property or `setPropertyTypeTransformer` for a type.
 
 #### `initCollectionTransformers(dependencies?: Partial<Dependencies>): void`
 

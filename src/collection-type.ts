@@ -101,11 +101,7 @@ function collectionInput<T extends object>(
 async function componentCollectionInput<T extends object, C extends object>(
 	values: Record<string, unknown>, object: T, property: keyof T
 ): Promise<C[]> {
-	const form = Object.hasOwn(values, '_present')
-	if (form && (values._present !== '1')) {
-		throw new Error('Invalid component collection')
-	}
-	if (!form && !Array.isArray(values) && !areMayEntity(Object.values(values))) {
+	if (!Array.isArray(values) && !areMayEntity(Object.values(values))) {
 		return depends.ignoreTransformedValue
 	}
 
@@ -118,16 +114,15 @@ async function componentCollectionInput<T extends object, C extends object>(
 	}
 
 	const rows: { component: C, data?: RecursiveValueObject }[] = []
-	for (const [index, row] of Object.entries(values)) {
-		if (index === '_present') continue
-		if (!form && (row instanceof type)) {
+	for (const row of Object.values(values)) {
+		if (row instanceof type) {
 			if ('id' in row) {
 				current.delete(String(row.id))
 			}
 			rows.push({ component: row })
 			continue
 		}
-		if (!form && isIdentifier(row)) {
+		if (isIdentifier(row)) {
 			const component = current.get(String(row))
 			if (!component) {
 				throw new Error('Invalid component id')
@@ -136,11 +131,11 @@ async function componentCollectionInput<T extends object, C extends object>(
 			rows.push({ component })
 			continue
 		}
-		if ((form && !/^[1-9]\d*$/.test(index)) || !row || (typeof row !== 'object') || Array.isArray(row)) {
+		if (!row || (typeof row !== 'object') || Array.isArray(row)) {
 			throw new Error('Invalid component row')
 		}
 		const { id = '', ...fields } = row as RecursiveValueObject
-		if ((typeof id !== 'string') && (form || !Number.isSafeInteger(id))) {
+		if ((typeof id !== 'string') && !Number.isSafeInteger(id)) {
 			throw new Error('Invalid component id')
 		}
 		const existing = current.get(String(id))
