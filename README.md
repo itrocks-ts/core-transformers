@@ -276,6 +276,8 @@ Small helper object used as a hint when requesting HTML transformations.
 - `container: boolean = true` – whether the container is still desired
   for the current transformation; transformers can set it to `false`
   once they have produced their own container.
+- `attributes: string = ''` – escaped HTML attributes with their leading space.
+  A transformer providing its own container can add them to that element.
 
 You typically instantiate `HtmlContainer` and pass it as the
 "askFor"/options argument to your transformation function.

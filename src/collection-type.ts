@@ -198,7 +198,7 @@ async function collectionOutput<T extends object, PT extends object>(
 	}
 	if (askFor?.container) {
 		askFor.container = false
-		return '<ul>'
+		return '<ul' + (askFor.attributes ?? '') + '>'
 			+ (await Promise.all(values.map(async object =>
 				'<li>'
 				+ (await depends.representativeValueOf(object))
