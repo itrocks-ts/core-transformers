@@ -1,19 +1,21 @@
 import { baseType }                   from '@itrocks/class-type'
-import { typeOf }                     from '@itrocks/class-type'
 import { StringObject }               from '@itrocks/class-type'
 import { Type }                       from '@itrocks/class-type'
+import { typeOf }                     from '@itrocks/class-type'
 import { representativeOf }           from '@itrocks/class-view'
-import { ControlScope }               from '@itrocks/form-controls'
 import { controlField }               from '@itrocks/form-controls'
+import { ControlScope }               from '@itrocks/form-controls'
 import { FieldDependencies }          from '@itrocks/form-controls'
 import { objectControl }              from '@itrocks/form-controls'
 import { ReflectProperty }            from '@itrocks/reflect'
 import { dataSource }                 from '@itrocks/storage'
 import { Entity }                     from '@itrocks/storage'
 import { MayEntity }                  from '@itrocks/storage'
+import { storeOf }                    from '@itrocks/store'
+import { EDIT, HTML, INPUT }          from '@itrocks/transformer'
+import { OUTPUT, SAVE }               from '@itrocks/transformer'
 import { setPropertyTypeTransformer } from '@itrocks/transformer'
-import { EDIT, HTML }                 from '@itrocks/transformer'
-import { INPUT, OUTPUT, SAVE, SQL }   from '@itrocks/transformer'
+import { SQL }                        from '@itrocks/transformer'
 
 export type SqlDependencies = {
 	ignoreTransformedValue: any
@@ -61,12 +63,13 @@ export const setStoreHtmlDependencies = setStoreDependencies
 
 export const setStoreSqlDependencies: (dependencies: Partial<SqlDependencies>) => void = setStoreDependencies
 
-async function storeEdit<T extends object>(value: Entity | undefined, object: T, property: keyof T, scope?: ControlScope)
-{
+async function storeEdit<T extends object>(
+	value: Entity | undefined, object: T, property: keyof T, scope?: ControlScope
+) {
 	const type    = new ReflectProperty(object, property).type.type as Type
 	const owner   = typeOf(object)
 	const caption = await storeOutput(value)
-	const fetch   = depends.routeOf(baseType(type) === baseType(owner) ? owner : type) + '/summary'
+	const fetch   = depends.routeOf((baseType(type) === baseType(owner)) ? owner : type) + '/summary'
 	return objectControl(caption, value?.id, fetch, controlField(object, property, scope, depends))
 }
 
@@ -76,7 +79,10 @@ function storeInput<T extends object>(
 	const propertyId = (property.toString() + 'Id') as keyof T
 	const fieldId    = depends.fieldNameOf(propertyId)
 	const id         = +data[fieldId]
-	if (id === ((propertyId in object) ? object[propertyId] : (value as Entity | undefined)?.id)) {
+	const idCompare  = (propertyId in object)
+		? object[propertyId]
+		: (value as Entity | undefined)?.id
+	if (id === idCompare) {
 		return depends.ignoreTransformedValue
 	}
 	delete object[property]
@@ -106,17 +112,21 @@ function storeInput<T extends object>(
 
 export async function storeOutput(value: MayEntity | undefined)
 {
-	return value ? await depends.representativeValueOf(value) : ''
+	return value
+		? await depends.representativeValueOf(value)
+		: ''
 }
 
-async function storeSave<T extends object>(value: MayEntity | undefined, _object: T, property: keyof T, record: any)
+async function storeSave<T extends object>(value: MayEntity | undefined, object: T, property: keyof T, record: any)
 {
 	const dao = dataSource()
 	if (value && !dao.isObjectConnected(value)) {
 		await dao.save(value)
 	}
-	const columnId   = property.toString() + '_id'
-	const id         = (value && dao.isObjectConnected(value)) ? value.id : record[columnId]
+	const columnId = storeOf(object, property) + '_id'
+	const id       = (value && dao.isObjectConnected(value))
+		? value.id
+		: record[columnId]
 	record[columnId] = id ?? null
 	return depends.ignoreTransformedValue
 }
