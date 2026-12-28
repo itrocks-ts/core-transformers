@@ -100,8 +100,8 @@ const dateOutput = (value: Date)   => value ? depends.formatDate(value) : ''
 export function initDateHtmlTransformers()
 {
 	setPropertyTypeTransformers(Date, [
-		{ format: HTML, direction: EDIT, transformer: dateEdit },
-		{ format: HTML, direction: INPUT, transformer: dateInput },
+		{ format: HTML, direction: EDIT,   transformer: dateEdit   },
+		{ format: HTML, direction: INPUT,  transformer: dateInput  },
 		{ format: HTML, direction: OUTPUT, transformer: dateOutput }
 	])
 }
@@ -152,10 +152,10 @@ function numberRead(value: bigint | number | string | null | undefined)
 export function initNumberHtmlTransformers()
 {
 	setPropertyTypeTransformers(Number, [
-		{ format: HTML, direction: EDIT,   transformer: numberEdit },
-		{ format: HTML, direction: INPUT,  transformer: numberInput },
+		{ format: HTML, direction: EDIT,   transformer: numberEdit   },
+		{ format: HTML, direction: INPUT,  transformer: numberInput  },
 		{ format: HTML, direction: OUTPUT, transformer: numberOutput },
-		{ format: SQL,  direction: READ,   transformer: numberRead }
+		{ format: SQL,  direction: READ,   transformer: numberRead   }
 	])
 }
 
