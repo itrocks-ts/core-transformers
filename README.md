@@ -252,9 +252,9 @@ Dependencies let you control labels, field names/IDs, how each entity is
 turned into text (`representativeValueOf`), and how individual property
 values are rendered inside a table (`propertyOutput`).
 
-For `@Component()` collections, the default edit renderer displays the
-component values. The framework supplies `editComponents(values, type, field)`
-to render an editable table and `outputComponents(values, type, propertyOutput)` to render its read-only view.
+For `@Component()` collections, the framework supplies `editComponents(values, type, field)` for editing
+and `outputComponents(values, type, propertyOutput, field?)` for display. The default presentation is a table.
+For `@SubForm(SubFields)`, the field descriptor carries the presentation and property name to both renderers.
 The input transformer consumes an array or an indexed object of component rows. It reuses existing children by ID
 and applies the ordinary property input transformers to each submitted row. An empty array clears the collection.
 Server-side callers can supply component instances directly. Register a custom `INPUT` transformer with

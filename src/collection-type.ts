@@ -10,6 +10,9 @@ import { controlField }               from '@itrocks/form-controls'
 import { ControlScope }               from '@itrocks/form-controls'
 import { linkedObjectsControl }       from '@itrocks/form-controls'
 import { CollectionType }             from '@itrocks/property-type'
+import { SubFields }                  from '@itrocks/property-view'
+import { subFormOf }                  from '@itrocks/property-view'
+import type { SubFormPresentation }   from '@itrocks/property-view'
 import { ReflectClass }               from '@itrocks/reflect'
 import { ReflectProperty }            from '@itrocks/reflect'
 import { toField }                    from '@itrocks/rename'
@@ -18,21 +21,33 @@ import { RecursiveValueObject }       from '@itrocks/request-response'
 import { dataSource }                 from '@itrocks/storage'
 import { isIdentifier }               from '@itrocks/storage'
 import { MayEntity }                  from '@itrocks/storage'
+import type { HtmlResponse }          from '@itrocks/template'
 import { EDIT, HTML, INPUT, OUTPUT }  from '@itrocks/transformer'
 import { setPropertyTypeTransformer } from '@itrocks/transformer'
 import { HtmlContainer }              from './container'
 
+type ComponentField = {
+	caption?:      string
+	id:            string
+	name:          string
+	presentation?: SubFormPresentation
+	property?:     string
+}
+
 export type Dependencies = {
 	displayOf:              <T extends object>(object: ObjectOrType<T>, property: keyof T) => string,
 	editComponents?:       <T extends object>(
-		values: readonly MayEntity<T>[], type: Type<T>, field: { caption?: string, id: string, name: string }
-	) => Promise<string>,
+		values: readonly MayEntity<T>[], type: Type<T>, field: ComponentField
+	) => Promise<string | HtmlResponse>,
 	fieldNameOf:            (property: keyof any) => string,
 	fieldIdOf:              (property: keyof any) => string,
 	ignoreTransformedValue: any,
-	outputComponents?:     <T extends object>(
-		values: readonly MayEntity<T>[], type: Type<T>, propertyOutput: (object: T, property: keyof T) => Promise<string>
-	) => Promise<string>,
+	outputComponents?:      <T extends object>(
+		values:         readonly MayEntity<T>[],
+		type:           Type<T>,
+		propertyOutput: (object: T, property: keyof T) => Promise<string>,
+		field?:         ComponentField
+	) => Promise<string | HtmlResponse>,
 	propertyOutput:         <T extends object>(object: T, property: keyof T) => Promise<string>,
 	representativeValueOf:  (object: object) => Promise<string>,
 	routeOf:                (type: Type) => string,
@@ -60,9 +75,11 @@ async function collectionEdit<T extends object, PT extends object>(
 	if (componentOf(object, property)) {
 		if (depends.editComponents) {
 			return depends.editComponents(values, type, {
-				caption: label ? depends.tr(depends.displayOf(object, property)) : undefined,
-				id:      fieldId,
-				name:    fieldName
+				caption:      label ? depends.tr(depends.displayOf(object, property)) : undefined,
+				id:           fieldId,
+				name:         fieldName,
+				presentation: subFormOf(object, property),
+				property:     String(property)
 			})
 		}
 		return label + (values.length
@@ -158,6 +175,10 @@ async function componentCollectionInput<T extends object, C extends object>(
 async function collectionOutput<T extends object, PT extends object>(
 	values: MayEntity<PT>[], object: T, property: keyof T, askFor: HtmlContainer
 ) {
+	const fields = componentOf(object, property) && (subFormOf(object, property) === SubFields)
+	if (fields && askFor) {
+		askFor.container = false
+	}
 	// TODO values should always be defined
 	if (!values?.length) {
 		return ''
@@ -166,6 +187,15 @@ async function collectionOutput<T extends object, PT extends object>(
 		const propertyType  = new ReflectProperty(object, property).collectionType
 		const type          = propertyType.elementType.type as Type<PT>
 		if (depends.outputComponents) {
+			if (fields) {
+				const { id, name } = controlField(object, property, undefined, depends)
+				return depends.outputComponents(values, type, depends.propertyOutput, {
+					id,
+					name,
+					presentation: SubFields,
+					property:    String(property)
+				})
+			}
 			return depends.outputComponents(values, type, depends.propertyOutput)
 		}
 
