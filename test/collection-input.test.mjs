@@ -3,7 +3,7 @@ import { createRequire } from 'node:module'
 import test from 'node:test'
 
 const require = createRequire(import.meta.url)
-const { Collection, Row, RowLink } = require('./fixture.cjs')
+const { Collection, Entry, Row, RowLink } = require('./fixture.cjs')
 const { initCoreTransformers, initStoreHtmlTransformers } = require('@itrocks/core-transformers')
 const { dataToObject } = require('@itrocks/data-to-object')
 const { ReadOnly, readOnlyOf } = require('@itrocks/read-only')
@@ -13,6 +13,13 @@ const { applyTransformer, HTML, IGNORE, INPUT, JSON, OUTPUT, setPropertyTransfor
 initCoreTransformers({ fieldNameOf: toField, ignoreTransformedValue: IGNORE })
 initStoreHtmlTransformers(RowLink)
 ReadOnly()(Row.prototype, 'code')
+
+test('clearing an optional date allows the saved object to be displayed again', async () => {
+	const entry = Object.assign(new Entry(), { date: new Date() })
+	await dataToObject(entry, { date: '' })
+	assert.equal(entry.date, undefined)
+	assert.equal(await applyTransformer(entry.date, entry, 'date', HTML, OUTPUT), '')
+})
 
 test('component rows reuse owned objects and hydrate typed fields', async () => {
 	const collection = new Collection()

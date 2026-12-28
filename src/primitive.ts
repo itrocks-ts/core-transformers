@@ -94,7 +94,7 @@ function dateEdit<T extends object>(value: Date, type: ObjectOrType<T>, property
 	return dateControl(dateOutput(value), controlField(type, property, scope, depends))
 }
 
-const dateInput  = (value: string) => depends.parseDate(value)
+const dateInput  = (value: string) => value ? depends.parseDate(value) : undefined
 const dateOutput = (value: Date)   => value ? depends.formatDate(value) : ''
 
 export function initDateHtmlTransformers()

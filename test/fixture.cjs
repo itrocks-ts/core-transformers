@@ -10,7 +10,9 @@ class Collection {
 	rows = []
 }
 
-class Entry {}
+class Entry {
+	date
+}
 
 class Row {
 	active = false

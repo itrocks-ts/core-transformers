@@ -180,7 +180,7 @@ Registers HTML transformers for `Date` values:
 
 - **EDIT**: renders a `<label>` and an `<input data-type="date">` with
   a formatted value when present.
-- **INPUT**: parses a string using your configured `parseDate` helper.
+- **INPUT**: returns `undefined` for an empty field and parses other strings with the configured `parseDate` helper.
 - **OUTPUT**: formats a `Date` using `formatDate` (or returns an empty
   string for `undefined`).
 

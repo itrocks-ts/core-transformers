@@ -6,6 +6,7 @@ export declare class BinaryEntry
 }
 
 export declare class Entry {
+	date?: Date
 	name: string
 }
 
