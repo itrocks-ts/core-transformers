@@ -194,7 +194,7 @@ Registers transformers for numeric values:
   and converts them to a `number | undefined`.
 - **OUTPUT**: formats the number using the configured precision for the
   property (via `precisionOf`) and `fr-FR` locale.
-- **READ (SQL)**: converts SQL values (`number | string`) to a
+- **READ (SQL)**: converts SQL values (`bigint | number | string | null`) to a
   JavaScript `number | undefined`.
 
 #### `initDefaultHtmlEditTransformers(): void`

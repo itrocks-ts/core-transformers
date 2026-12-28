@@ -142,9 +142,11 @@ function numberOutput<T extends object>(value: number | undefined, object: Objec
 	})
 }
 
-function numberRead(value: number | string)
+function numberRead(value: bigint | number | string | null | undefined)
 {
-	return (typeof value === 'string') ? +value : (value ?? undefined)
+	if (value == null) return undefined
+
+	return Number(value)
 }
 
 export function initNumberHtmlTransformers()
