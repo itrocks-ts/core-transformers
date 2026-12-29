@@ -23,6 +23,7 @@ export {
 	initBooleanHtmlTransformers,
 	initBooleanSqlTransformers,
 	initDateHtmlTransformers,
+	initDateSqlTransformers,
 	initDefaultHtmlEditTransformers,
 	initNumberHtmlTransformers,
 	initPrimitiveTransformers,

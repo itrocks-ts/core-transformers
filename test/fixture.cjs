@@ -24,6 +24,10 @@ class Row {
 
 class RowLink {}
 
+class TimedEntry {
+	date
+}
+
 Component()(Collection.prototype, 'rows')
 Composite()(Row.prototype, 'owner')
 File(__filename)(BinaryEntry)
@@ -31,5 +35,6 @@ File(__filename)(Collection)
 File(__filename)(Entry)
 File(__filename)(Row)
 File(__filename)(RowLink)
+File(__filename)(TimedEntry)
 
-module.exports = { BinaryEntry, Collection, Entry, Row, RowLink }
+module.exports = { BinaryEntry, Collection, Entry, Row, RowLink, TimedEntry }

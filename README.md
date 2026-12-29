@@ -180,9 +180,20 @@ Registers HTML transformers for `Date` values:
 
 - **EDIT**: renders a `<label>` and an `<input data-type="date">` with
   a formatted value when present.
-- **INPUT**: returns `undefined` for an empty field and parses other strings with the configured `parseDate` helper.
+- **INPUT**: returns `undefined` for an empty field and parses the date with the configured `parseDate` helper.
 - **OUTPUT**: formats a `Date` using `formatDate` (or returns an empty
   string for `undefined`).
+
+The [precision decorator](https://github.com/itrocks-ts/precision) controls the time in all three directions.
+The date helpers handle the calendar part. For a time-enabled field, enter a space followed by `9h`, `09:00`,
+`09:00:15` or `09:00:15.125`. Input rounds to the maximum unit. The standalone date helpers use local
+`YYYY-MM-DD` dates.
+
+#### `initDateSqlTransformers(): void`
+
+Registers the `SQL` / `SAVE` transformer for `Date` values. It returns a date rounded to the maximum precision.
+The default `Day` keeps the local calendar day at midnight. MySQL passes `null` as the record for search criteria
+so that date bounds keep their original precision.
 
 #### `initNumberHtmlTransformers(): void`
 

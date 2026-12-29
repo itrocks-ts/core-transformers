@@ -10,6 +10,10 @@ export declare class Entry {
 	name: string
 }
 
+export declare class TimedEntry {
+	date?: Date
+}
+
 export declare class RowLink {
 	name: string
 }

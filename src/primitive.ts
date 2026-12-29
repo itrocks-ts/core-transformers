@@ -6,7 +6,14 @@ import { dateControl }                 from '@itrocks/form-controls'
 import { FieldDependencies }           from '@itrocks/form-controls'
 import { numberControl }               from '@itrocks/form-controls'
 import { textControl }                 from '@itrocks/form-controls'
+import { DatePrecision }               from '@itrocks/precision'
+import { Day }                         from '@itrocks/precision'
+import { Hour }                        from '@itrocks/precision'
+import { Millisecond }                 from '@itrocks/precision'
+import { Minute }                      from '@itrocks/precision'
 import { precisionOf }                 from '@itrocks/precision'
+import { roundDate }                   from '@itrocks/precision'
+import { Second }                      from '@itrocks/precision'
 import { Binary }                      from '@itrocks/property-type'
 import { setPropertyTypeTransformers } from '@itrocks/transformer'
 import { EDIT, HTML, INPUT, OUTPUT }   from '@itrocks/transformer'
@@ -21,10 +28,10 @@ export type Dependencies = CoreDependencies & {
 
 const depends: Dependencies = {
 	displayOf:   (_object, property) => property.toString(),
-	formatDate:  date     => date.toString(),
+	formatDate:  date     => date.toLocaleDateString('sv-SE'),
 	fieldIdOf:   property => property.toString(),
 	fieldNameOf: property => property.toString(),
-	parseDate:   date     => new Date(date),
+	parseDate:   date     => new Date(/^\d{4}-\d{2}-\d{2}$/.test(date) ? (date + 'T00:00') : date),
 	tr:          text     => text
 }
 
@@ -89,13 +96,58 @@ export function initBooleanSqlTransformers()
 
 // Date
 
-function dateEdit<T extends object>(value: Date, type: ObjectOrType<T>, property: keyof T, scope?: ControlScope)
-{
-	return dateControl(dateOutput(value), controlField(type, property, scope, depends))
+function dateEdit<K extends PropertyKey>(
+	value: Date, type: ObjectOrType<Record<K, Date>>, property: K, scope?: ControlScope
+) {
+	const precision   = precisionOf(type, property)
+	const field       = controlField(type, property, scope, depends)
+	const defaultTime = (precision.maximum === Day) ? undefined : timeOutput(precision)
+	return dateControl(formatDate(value, precision), field, defaultTime)
 }
 
-const dateInput  = (value: string) => value ? depends.parseDate(value) : undefined
-const dateOutput = (value: Date)   => value ? depends.formatDate(value) : ''
+function dateInput<K extends PropertyKey>(value: string, type: ObjectOrType<Record<K, Date>>, property: K)
+{
+	if (!value) return undefined
+	const { maximum } = precisionOf(type, property)
+	const text        = value.trim()
+	const time        = text.match(/[ T](\d{1,2})(?:h|:(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?)$/)
+	const date        = depends.parseDate(time ? text.slice(0, time.index) : text)
+	if (!time || (maximum === Day)) {
+		return roundDate(date, maximum)
+	}
+
+	const hour        = +time[1]
+	const minute      = +(time[2] ?? 0)
+	const second      = +(time[3] ?? 0)
+	const millisecond = +(time[4] ?? '').padEnd(3, '0')
+	if ((hour > 23) || (minute > 59) || (second > 59)) {
+		return new Date(NaN)
+	}
+	date.setHours(hour, minute, second, millisecond)
+	return roundDate(date, maximum)
+}
+
+function dateOutput<K extends PropertyKey>(value: Date, type: ObjectOrType<Record<K, Date>>, property: K)
+{
+	return formatDate(value, precisionOf(type, property))
+}
+
+function dateSave<K extends PropertyKey>(
+	value: Date, type: ObjectOrType<Record<K, Date>>, property: K, record?: object | null
+) {
+	if ((record === null) || !(value instanceof Date)) return value
+	const { maximum } = precisionOf(type, property)
+	return roundDate(value, maximum)
+}
+
+function formatDate(value: Date, precision: DatePrecision)
+{
+	if (!value || Number.isNaN(value.getTime())) return ''
+	const date = roundDate(value, precision.maximum)
+	const day  = depends.formatDate(date)
+	const time = timeOutput(precision, date)
+	return time ? (day + ' ' + time) : day
+}
 
 export function initDateHtmlTransformers()
 {
@@ -104,6 +156,32 @@ export function initDateHtmlTransformers()
 		{ format: HTML, direction: INPUT,  transformer: dateInput  },
 		{ format: HTML, direction: OUTPUT, transformer: dateOutput }
 	])
+}
+
+export function initDateSqlTransformers()
+{
+	setPropertyTypeTransformers(Date, [{ format: SQL, direction: SAVE, transformer: dateSave }])
+}
+
+function timeOutput({ minimum, maximum }: DatePrecision, date?: Date)
+{
+	if (maximum === Day) return ''
+	const hour        = date?.getHours() ?? 0
+	const minute      = date?.getMinutes() ?? 0
+	const second      = date?.getSeconds() ?? 0
+	const millisecond = date?.getMilliseconds() ?? 0
+	if ((minimum === Day) && !hour && !minute && !second && !millisecond) return ''
+	if ((maximum === Hour) || ((minimum === Hour) && !minute && !second && !millisecond)) {
+		return hour + 'h'
+	}
+	let time = hour.toString().padStart(2, '0') + ':' + minute.toString().padStart(2, '0')
+	if (maximum === Minute) return time
+	if ((minimum !== Second) && (minimum !== Millisecond) && !second && !millisecond) return time
+	time += ':' + second.toString().padStart(2, '0')
+	if ((maximum === Millisecond) && ((minimum === Millisecond) || millisecond)) {
+		time += '.' + millisecond.toString().padStart(3, '0')
+	}
+	return time
 }
 
 // Number
@@ -136,6 +214,9 @@ function numberOutput<T extends object>(value: number | undefined, object: Objec
 {
 	if (value === undefined) return ''
 	const precision = precisionOf(object, property)
+	if ((typeof precision.minimum !== 'number') || (typeof precision.maximum !== 'number')) {
+		return value.toLocaleString('fr-FR')
+	}
 	return value.toLocaleString('fr-FR', {
 		minimumFractionDigits: precision.minimum,
 		maximumFractionDigits: precision.maximum
@@ -182,6 +263,7 @@ export function initPrimitiveTransformers(dependencies: Partial<Dependencies> = 
 	initBooleanSqlTransformers()
 	initBooleanHtmlTransformers()
 	initDateHtmlTransformers()
+	initDateSqlTransformers()
 	initNumberHtmlTransformers()
 
 	initDefaultHtmlEditTransformers()
