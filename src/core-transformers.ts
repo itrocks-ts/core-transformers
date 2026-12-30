@@ -19,6 +19,7 @@ export {
 } from './container'
 
 export {
+	formatDate,
 	initBigintHtmlTransformers,
 	initBooleanHtmlTransformers,
 	initBooleanSqlTransformers,

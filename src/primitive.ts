@@ -140,12 +140,13 @@ function dateSave<K extends PropertyKey>(
 	return roundDate(value, maximum)
 }
 
-function formatDate(value: Date, precision: DatePrecision)
+export function formatDate(value: Date | null | undefined, precision: DatePrecision, formatDay = depends.formatDate)
 {
 	if (!value || Number.isNaN(value.getTime())) return ''
 	const date = roundDate(value, precision.maximum)
-	const day  = depends.formatDate(date)
+	const day  = formatDay(date)
 	const time = timeOutput(precision, date)
+	if (!day) return time
 	return time ? (day + ' ' + time) : day
 }
 

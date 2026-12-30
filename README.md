@@ -190,6 +190,13 @@ The date helpers handle the calendar part. For a time-enabled field, enter a spa
 `09:00:15` or `09:00:15.125`. Input rounds to the maximum unit. The standalone date helpers use local
 `YYYY-MM-DD` dates.
 
+#### `formatDate(value, precision, formatDay?): string`
+
+Use this helper in a property output transformer to customise the calendar date while keeping the property's
+time precision. It takes a `Date` and a `DatePrecision` from `precisionOf`. Missing or invalid dates yield an empty
+string. The optional `(date: Date) => string` callback receives the date after rounding, before the time is appended.
+It defaults to the day formatter configured by `setPrimitiveDependencies`. Return an empty string to keep only the time.
+
 #### `initDateSqlTransformers(): void`
 
 Registers the `SQL` / `SAVE` transformer for `Date` values. It returns a date rounded to the maximum precision.

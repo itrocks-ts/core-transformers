@@ -12,6 +12,7 @@ import { SAVE }                      from '@itrocks/transformer'
 import { SQL }                       from '@itrocks/transformer'
 import assert                        from 'node:assert/strict'
 import { test }                      from 'node:test'
+import { formatDate }                from '../cjs/core-transformers.js'
 import { initPrimitiveTransformers } from '../cjs/core-transformers.js'
 import { Entry }                     from './fixture.cjs'
 import { TimedEntry }                from './fixture.cjs'
@@ -37,6 +38,17 @@ test('adaptive dates show the finest populated unit within the declared range', 
 		const date = await applyTransformer(day + ' ' + time, TimedEntry, 'date', HTML, INPUT)
 		assert.equal(await applyTransformer(date, TimedEntry, 'date', HTML, OUTPUT), day + expected)
 	}
+})
+
+test('custom day formatting uses the rounded day and keeps the configured time precision', () =>
+{
+	const date      = new Date(2026, 1, 3, 23, 59, 30)
+	const precision = { maximum: Minute, minimum: Minute }
+
+	assert.equal(formatDate(date, precision, day => `Day ${day.getDate()}`), 'Day 4 00:00')
+	assert.equal(formatDate(date, precision, () => ''), '00:00')
+	assert.equal(formatDate(date, precision), '2026-02-04 00:00')
+	assert.equal(formatDate(undefined, precision), '')
 })
 
 test('fixed precision includes zeros and rounds writes without changing the source or search bounds', async () => {
