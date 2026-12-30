@@ -114,8 +114,9 @@ run you get consistent behaviour across the whole application.
 ## API
 
 The initialisers register or configure transformers in the global
-`@itrocks/transformer` registry. The public `storeOutput` function transforms a stored value using the configured
-representative callback. `HtmlContainer` carries HTML wrapping options.
+`@itrocks/transformer` registry. The public `storeOutput` function escapes the plain text returned by the configured
+representative callback for HTML display. Edit controls receive the plain text and escape it in the input attribute.
+`HtmlContainer` carries HTML wrapping options.
 
 ### Core initialiser
 

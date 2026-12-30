@@ -5,6 +5,7 @@ import { typeOf }                     from '@itrocks/class-type'
 import { representativeOf }           from '@itrocks/class-view'
 import { controlField }               from '@itrocks/form-controls'
 import { ControlScope }               from '@itrocks/form-controls'
+import { escapeHtml }                 from '@itrocks/form-controls'
 import { FieldDependencies }          from '@itrocks/form-controls'
 import { objectControl }              from '@itrocks/form-controls'
 import { ReflectProperty }            from '@itrocks/reflect'
@@ -63,12 +64,19 @@ export const setStoreHtmlDependencies = setStoreDependencies
 
 export const setStoreSqlDependencies: (dependencies: Partial<SqlDependencies>) => void = setStoreDependencies
 
+async function storeCaption(value?: MayEntity)
+{
+	return value
+		? depends.representativeValueOf(value)
+		: ''
+}
+
 async function storeEdit<T extends object>(
 	value: Entity | undefined, object: T, property: keyof T, scope?: ControlScope
 ) {
 	const type    = new ReflectProperty(object, property).type.type as Type
 	const owner   = typeOf(object)
-	const caption = await storeOutput(value)
+	const caption = await storeCaption(value)
 	const fetch   = depends.routeOf((baseType(type) === baseType(owner)) ? owner : type) + '/summary'
 	return objectControl(caption, value?.id, fetch, controlField(object, property, scope, depends))
 }
@@ -112,9 +120,7 @@ function storeInput<T extends object>(
 
 export async function storeOutput(value: MayEntity | undefined)
 {
-	return value
-		? await depends.representativeValueOf(value)
-		: ''
+	return escapeHtml(await storeCaption(value))
 }
 
 async function storeSave<T extends object>(value: MayEntity | undefined, object: T, property: keyof T, record: any)

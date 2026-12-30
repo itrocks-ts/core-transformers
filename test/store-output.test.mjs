@@ -3,10 +3,33 @@ import { createRequire } from 'node:module'
 import test from 'node:test'
 
 const require = createRequire(import.meta.url)
-const { Entry, Row, RowLink } = require('./fixture.cjs')
-const { initStoreHtmlTransformers, setStoreDependencies, storeOutput } = require('@itrocks/core-transformers')
-const { HTML, INPUT, OUTPUT, applyTransformer, resolveTransformer, setPropertyTypeTransformer }
-	= require('@itrocks/transformer')
+
+const { initStoreHtmlTransformers }  = require('@itrocks/core-transformers')
+const { setStoreDependencies }       = require('@itrocks/core-transformers')
+const { storeOutput }                = require('@itrocks/core-transformers')
+const { applyTransformer }           = require('@itrocks/transformer')
+const { EDIT }                       = require('@itrocks/transformer')
+const { HTML }                       = require('@itrocks/transformer')
+const { INPUT }                      = require('@itrocks/transformer')
+const { OUTPUT }                     = require('@itrocks/transformer')
+const { resolveTransformer }         = require('@itrocks/transformer')
+const { setPropertyTypeTransformer } = require('@itrocks/transformer')
+const { Entry }                      = require('./fixture.cjs')
+const { Row }                        = require('./fixture.cjs')
+const { RowLink }                    = require('./fixture.cjs')
+
+test('object labels are escaped once in HTML output and edit controls', async () =>
+{
+	initStoreHtmlTransformers(RowLink)
+	setStoreDependencies({ representativeValueOf: async object => object.name })
+
+	const caption = 'A &amp; B &lt;C&gt; &quot;D&quot;'
+	const link    = Object.assign(new RowLink(), { name: 'A & B <C> "D"' })
+	const row     = Object.assign(new Row(), { link })
+
+	assert.equal(await applyTransformer(link, row, 'link', HTML, OUTPUT), caption)
+	assert.ok((await applyTransformer(link, row, 'link', HTML, EDIT)).includes(`value="${caption}"`))
+})
 
 test('public standard output retains async representative callback and null handling', async () => {
 	const seen = []
