@@ -273,6 +273,7 @@ values are rendered inside a table (`propertyOutput`).
 
 For `@Component()` collections, the framework supplies `editComponents(values, type, field)` for editing
 and `outputComponents(values, type, propertyOutput, field?)` for display. The default presentation is a table.
+The edit descriptor reuses the translated field caption, including any `@Label` override.
 For `@SubForm(SubFields)`, the field descriptor carries the presentation and property name to both renderers.
 The input transformer consumes an array or an indexed object of component rows. It reuses existing children by ID
 and applies the ordinary property input transformers to each submitted row. An empty array clears the collection.
